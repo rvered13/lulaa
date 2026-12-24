@@ -26,6 +26,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&location.
 const lib=id=>LIB.find(p=>p.id===id);
 function patOf(p){const s=p.src;
   if(s.t==='lib')return{...lib(s.id),pal:p.pal};
+  if(s.t==='make'){const M=MAKERS[s.m];return{id:'make',name:p.name,pal:p.pal,names:M.cols,hook:M.hook,yarn:M.yarn,level:2,...M.build(s.o)}}
   if(s.t==='doll')return{id:'doll',name:p.name,pal:p.pal,names:['גוף','בגד','פנים וזנב'],hook:3,yarn:'כותנה',level:2,...doll(s.o)};
   if(s.t==='grid'){const g=s.g;return{id:'grid',name:p.name,pal:g.pal,hook:3.5,yarn:'כותנה',grid:g,parts:[{name:'ציור',unit:'row',rounds:gridRows(g)}],finish:['סורגים סיבוב ח"ע מסביב לכל הציור, 3 ח"ע בכל פינה.','מעלימים את כל קצות החוטים.']}}
   return{id:'rows',name:p.name,pal:p.pal,hook:s.hook||4,yarn:'כותנה',rows:true,parts:s.parts,finish:s.finish||['מעלימים קצוות. סיימת!']}}
@@ -58,15 +59,16 @@ const stage=(host,pat,pal,o)=>{const m=Y3.mount(host,pat,pal,o);if(!m){host.inse
 
 /* screens */
 const scr={};
-scr.home=()=>{const p=act()[0],day=LIB[(Math.floor(Date.now()/864e5)*5+8)%LIB.length],ln=LESSONS.find(l=>!S.lessons[l.id]);
+scr.home=()=>{const p=act()[0],day=!S.sun?lib('sunset'):LIB[(Math.floor(Date.now()/864e5)*5+8)%LIB.length],ln=LESSONS.find(l=>!S.lessons[l.id]);
   const h=p?`<h1>${S.name?`היי ${esc(S.name)}, `:''}ממשיכים?</h1><p>${esc(p.name)}: ${p.idx} מתוך ${total(p)} סיבובים מוכנים.</p><div class="bar"><i style="width:${pct(p)}%"></i></div><a class="btn" href="#work-${p.id}">להמשיך לסרוג</a>`
    :`<h1>${S.name?`היי ${esc(S.name)}, `:''}מה סורגים היום?</h1><p>${esc(day.name)}: ${esc(day.about)}</p><a class="btn" href="#pattern-${day.id}">לדגם של היום</a>`;
-  const more=LIB.filter(x=>x!==day).sort((a,b)=>a.level-b.level);
+  const pick=['ball','granny','octopus','tote','bee','succ','catbeanie','turtle','bow','whale','wreath','wrist'].map(lib).filter(x=>x!==day),keys=LIB.filter(x=>x.cat===CATS[0]&&x!==day);
   app.innerHTML=`<section class="hero"><div class="wrap"><div class="stage" id="st"></div><div class="txt">${h}</div></div></section>
   ${act().length>1?`<section class="sec"><div class="wrap"><header><h2>על המסרגה</h2><a href="#mine">הכול</a></header><div class="strip">${act().slice(1,8).map(pcard).join('')}</div></div></section>`:''}
   ${ln?`<section class="sec"><div class="wrap"><a class="next" href="#lesson-${ln.id}"><div><h2>${LESSONS.indexOf(ln)?'השיעור הבא':'מתחילים מההתחלה'}</h2><p>${esc(ln.name)}, ${ln.min} דקות</p><span class="btn">לשיעור</span></div>${still(ln).replace('60 40 480 390','0 0 640 430').replace('slice','meet')}</a></div></section>`:''}
-  <section class="sec"><div class="wrap"><header><h2>דגמים לסרוג</h2><a href="#patterns">כל הדגמים</a></header><div class="strip">${more.slice(0,9).map(card).join('')}</div></div></section>
-  <section class="sec"><div class="wrap"><header><h2>להמציא לבד</h2></header><div class="tiles"><a class="tile" href="#studio"><h3>מעצבת הבובות</h3><p>בוחרים אוזניים, צבעים וגודל, ומקבלים הוראות מלאות.</p><img src="thumbs-bunny.webp" alt=""></a><a class="tile" href="#studio-draw"><h3>ציור בעיניים</h3><p>מציירים, או הופכים תמונה לתרשים סריגה.</p><canvas id="mini"></canvas></a></div></div></section>`;
+  <section class="sec"><div class="wrap"><header><h2>מחזיקי מפתחות</h2><a href="#patterns-keys">כל ה-${LIB.filter(x=>x.cat===CATS[0]).length}</a></header><div class="strip">${keys.slice(0,10).map(card).join('')}</div></div></section>
+  <section class="sec"><div class="wrap"><header><h2>עוד דגמים</h2><a href="#patterns">כל הדגמים</a></header><div class="strip">${pick.map(card).join('')}</div></div></section>
+  <section class="sec"><div class="wrap"><header><h2>להמציא לבד</h2></header><div class="tiles"><a class="tile" href="#studio"><h3>מעצבים לבד</h3><p>בובה, מחזיק מפתחות, תיק, כובע, סלסילה או תחתית.</p><img src="thumbs-bunny.webp" alt=""></a><a class="tile" href="#studio-draw"><h3>ציור בעיניים</h3><p>מציירים, או הופכים תמונה לתרשים סריגה.</p><canvas id="mini"></canvas></a></div></div></section>`;
   const pt=p?patOf(p):day;if(pt.grid||pt.rows){const e=$('#st');e.innerHTML='<div class="gv" style="inset:10px 18px"><canvas></canvas></div>';const g=pt.grid||swatch(p);drawGrid($('canvas',e),g,{maxH:e.clientHeight-30,fit:1,done:pt.grid?p.idx:undefined})}
   else{const m=stage($('#st'),pt,pt.pal);if(m&&p)Y3.progress(m,0,p.idx)}
   const g=TPL.find(t=>t.id==='heart');const mc=$('#mini');drawGrid(mc,g);mc.style.width='150px'};
@@ -100,11 +102,11 @@ scr.lesson=id=>{const l=LESSONS.find(x=>x.id===id)||LESSONS[0],n=l.steps.length;
   $('#lk').onclick=()=>{if(!S.lessons[l.id]){S.lessons[l.id]=1;save();tick(660);confetti(18);kb()}else location.hash=nx?'lesson-'+nx.id:'patterns'};xb();show()};
 
 let pf={q:'',c:'הכול'};
-scr.patterns=()=>{const cats=['הכול',...new Set(LIB.map(p=>p.cat)),...LEVEL];
-  app.innerHTML=`<section class="top"><div class="wrap"><h1>דגמים</h1><p>כל דגם מוצג בתלת ממד, עין אחר עין, לפי ההוראות שלו.</p><input id="pq" type="search" placeholder="חיפוש: דובי, צעיף, מתנה..." aria-label="חיפוש דגם" style="margin-top:14px;border-color:transparent;max-width:460px"></div></section>
-  <div class="wrap"><div class="chips" id="pc">${cats.map(c=>`<button aria-pressed="${c===pf.c}">${c}</button>`).join('')}</div><div class="grid" id="pg" style="padding-top:14px"></div></div>`;
-  const f=()=>{const q=pf.q.trim();const r=LIB.filter(p=>(pf.c==='הכול'||p.cat===pf.c||LEVEL[p.level]===pf.c)&&(!q||(p.name+p.about+p.cat+LEVEL[p.level]).includes(q)));
-    $('#pg').innerHTML=r.map(card).join('')||`<div class="empty" style="grid-column:1/-1"><img src="thumbs-ball.webp" alt=""><p>אין דגם כזה. אולי להמציא אותו <a href="#studio">בסטודיו</a>?</p></div>`};
+scr.patterns=k=>{if(k==='keys')pf={q:'',c:CATS[0]};const cats=['הכול',...CATS,...LEVEL];
+  app.innerHTML=`<section class="top"><div class="wrap"><h1>דגמים</h1><p>כל דגם מוצג בתלת ממד, עין אחר עין, לפי ההוראות שלו.</p><input id="pq" type="search" placeholder="חיפוש: דובי, תיק, פרח..." aria-label="חיפוש דגם" style="margin-top:14px;border-color:transparent;max-width:460px"></div></section>
+  <div class="wrap"><div class="chips" id="pc">${cats.map(c=>`<button aria-pressed="${c===pf.c}">${c}</button>`).join('')}</div><p class="soft" id="pn" style="padding-top:8px"></p><div class="grid" id="pg" style="padding-top:10px"></div></div>`;
+  const f=()=>{const q=pf.q.trim();const r=LIB.filter(p=>(pf.c==='הכול'||p.cat===pf.c||LEVEL[p.level]===pf.c)&&(!q||(p.name+' '+p.about+' '+p.cat+' '+LEVEL[p.level]).includes(q)));
+    $('#pn').textContent=r.length===1?'דגם אחד':`${r.length} דגמים`;$('#pg').innerHTML=r.map(card).join('')||`<div class="empty" style="grid-column:1/-1"><img src="thumbs-ball.webp" alt=""><p>אין דגם כזה. אולי להמציא אותו <a href="#studio">בסטודיו</a>?</p></div>`};
   $('#pq').value=pf.q;$('#pq').oninput=e=>{pf.q=e.target.value;f()};$('#pc').onclick=e=>{const b=e.target.closest('button');if(!b)return;pf.c=b.textContent;$$('#pc button').forEach(x=>x.setAttribute('aria-pressed',x===b));f()};f()};
 
 function partsHTML(p,cur=-1){let k=0;return p.parts.map(a=>{const u=unit(a),n=a.rounds.length,c=a.copies?.length||1,rows=[];
@@ -115,7 +117,7 @@ const bd=t=>S.lang==='en'?`<bdi dir="ltr">${esc(t)}</bdi>`:esc(t);
 const dot=(p,r)=>p.pal&&p.pal.length>1&&!p.grid?`<i style="display:inline-block;width:12px;height:12px;border-radius:6px;margin-inline-end:7px;box-shadow:inset 0 0 0 1px #0003;background:${esc(p.pal[r.c]||p.pal[0])}"></i>`:'';
 function colorSheet(cur,cb){sheet('בוחרים צבע',`<div class="pick">${COL.map(c=>`<button style="background:${c}" data-c="${c}" aria-label="${c}" aria-pressed="${c===cur}"></button>`).join('')}<label title="צבע אחר"><input type="color" id="cx" value="${esc(cur)}" aria-label="צבע אחר"></label></div>`,d=>{$$('[data-c]',d).forEach(b=>b.onclick=()=>{cb(b.dataset.c);d.close()});$('#cx').onchange=e=>{cb(e.target.value);d.close()}})}
 
-scr.pattern=id=>{const p=lib(id);if(!p)return location.hash='patterns';const pal=p.pal.slice(),f=facts(p);
+scr.pattern=id=>{const p=lib(id);if(!p)return location.hash='patterns';if(id==='sunset'){S.sun=1;save()}const pal=p.pal.slice(),f=facts(p);
   app.innerHTML=`<div class="split"><div class="pic" id="pic"><a class="ic back" href="#patterns" aria-label="חזרה">${IC.back}</a></div><div class="info">
    <div><h1>${esc(p.name)}</h1><p style="margin-top:8px">${esc(p.about)}</p></div>
    <dl><div><dt>רמה</dt><dd>${LEVEL[p.level]}</dd></div><div><dt>זמן</dt><dd>${hrs(f.hours)}</dd></div><div><dt>גודל משוער</dt><dd>${esc(SIZES[id])}</dd></div><div><dt>מסרגה</dt><dd>${p.hook} מ"מ</dd></div></dl>
@@ -126,7 +128,7 @@ scr.pattern=id=>{const p=lib(id);if(!p)return location.hash='patterns';const pal
   const sw=()=>{$('#sw').innerHTML=pal.map((c,i)=>`<div class="sw"><i style="background:${esc(c)}"></i><div>${pal[i]===p.pal[i]?esc(p.names[i]):'הצבע שלך'}<div class="soft">בערך ${f.m[i]} מטר</div></div><button data-i="${i}">להחליף</button></div>`).join('');$$('#sw button').forEach(b=>b.onclick=()=>colorSheet(pal[+b.dataset.i],c=>{pal[+b.dataset.i]=c;sw();const ry=Y3.R?.ry;stage($('#pic'),p,pal,{ry})}))};
   const ins=()=>{$('#pp').innerHTML=partsHTML({...p,pal});$('#lg').textContent=S.lang==='he'?'להציג באנגלית':'להציג בעברית'};
   $('#lg').onclick=()=>{S.lang=S.lang==='he'?'en':'he';save();ins()};sw();ins();stage($('#pic'),p,pal);
-  $('#go').onclick=()=>{let th;const v=Y3.R;if(v&&v.model&&pal.some((c,i)=>c!==p.pal[i])){v.ry=-.35;v.draw();th=tn(v.cv)}start({t:'lib',id},p.name,pal,th)}};
+  $('#go').onclick=()=>{let th;const v=Y3.R;if(v&&v.model&&pal.some((c,i)=>c!==p.pal[i])){v.ry=p.ry??-.35;v.draw();th=tn(v.cv)}start({t:'lib',id},p.name,pal,th)}};
 
 /* a growing swatch for imported and free projects */
 function swatch(p){const st=stepsOf(p),w=18,h=Math.min(28,Math.max(10,st.length)),d=Math.round(h*p.idx/st.length),cells=[];for(let r=0;r<h;r++)for(let k=0;k<w;k++)cells.push(h-1-r<d?1:0);return{w,h,cells,pal:['#ffd3e2',p.pal[0]]}}
@@ -138,7 +140,7 @@ scr.work=id=>{const p=S.projects.find(x=>x.id===id);if(!p)return location.hash='
   <div class="pan"><div class="where"><h2 id="w1"></h2><span class="soft" id="w2"></span></div><p class="say" id="w3" aria-live="polite"></p><div class="dots" id="wd"></div>
   <div class="seg" id="ws"><button data-m="r">סיבוב שלם</button><button data-m="s">עין אחר עין</button></div>
   <div class="keys"><button class="ic" id="wu" aria-label="צעד אחורה">${IC.undo}</button><button class="big" id="wb"><i></i><span></span></button><button class="ic" id="wn" aria-label="הערות לפרויקט">${IC.studio}</button></div></div></div>`;
-  if(!pt.grid&&!pt.rows)md=stage($('#pic'),pt,pt.pal,{rx:.2});
+  if(!pt.grid&&!pt.rows)md=stage($('#pic'),pt,pt.pal,{rx:Math.max(.2,pt.rx||0)});
   const pic=()=>{const s=st[p.idx];if(md)Y3.progress(md,0,p.idx,s?p.s/s.r.n:0);else{const g=$('#gv');if(!g)return;const c=$('canvas',g),gr=pt.grid||swatch(p);drawGrid(c,gr,{maxH:g.clientHeight,fit:1,...(pt.grid?{done:p.idx,row:p.idx,lines:1}:{})})}};
   const say=()=>{const s=st[p.idx];if(s)speak(`${unit(pt.parts[s.pi])} ${s.ri+1}. ${sayRound(s.r,S.lang)}`,S.lang)};
   const ui=()=>{const s=st[p.idx],a=pt.parts[s.pi],u=unit(a),n=a.rounds.length;
@@ -183,24 +185,28 @@ const TPL=[
  art('heart','לב',['#ffe08a','#e8402a','#ff9db8'],['חמאה','אדום','ורוד'],['0000000000000','0000000000000','0011100011100','0112110111110','0122111111110','0121111111110','0111111111110','0011111111100','0001111111000','0000111110000','0000011100000','0000001000000','0000000000000']),
  art('flower','פרח',['#79c7d9','#ffffff','#ffc72e','#4d9a3a'],['תכלת','לבן','צהוב','ירוק'],['0000011100000','0011011101100','0111111111110','0111122211110','0011122211100','0111122211110','0111111111110','0011011101100','0000011100000','0000003000000','0033003003300','0003303033000','0000333330000']),
  art('ghost','רוח חביבה',['#35407f','#fff4e2','#33211f','#ff7fa8'],['כחול','שמנת','חום כהה','ורוד'],['0000000000000','0000111110000','0001111111000','0011111111100','0011211121100','0011211121100','0011111111100','0013111113100','0011122211100','0011111111100','0011111111100','0010110110100','0000000000000']),
- art('cherry','דובדבנים',['#fff4e2','#e2263c','#4d9a3a','#ff9db8'],['שמנת','אדום','ירוק','ורוד'],['0000000000000','0000000222200','0000002222000','0000022200000','0000200200000','0002000020000','0011100011100','0113110113110','0131110131110','0111110111110','0011100011100','0000000000000','0000000000000'])];
-let D={size:36,ears:'round',top:'stripes',muzzle:true,tail:true,cheeks:true,pal:['#e6c3a1','#ff7fa8','#fff6ea'],name:''};
-const dollO=()=>({size:D.size,ears:D.ears,stripes:D.top==='stripes',shirt:D.top==='shirt',muzzle:D.muzzle,tail:D.tail,cheeks:D.cheeks});
-scr.studio=tab=>{const dr=tab==='draw';app.innerHTML=`<section class="top"><div class="wrap"><h1>סטודיו</h1><div class="seg" style="margin-top:14px;max-width:420px;background:color-mix(in srgb,var(--bg) 55%,transparent)"><button aria-pressed="${!dr}" id="t1">בובות</button><button aria-pressed="${dr}" id="t2">ציור בעיניים</button></div></div></section><div class="wrap" style="padding-top:18px" id="sb"></div>`;
-  $('#t1').onclick=()=>location.hash='studio';$('#t2').onclick=()=>location.hash='studio-draw';dr?drawTab():dollTab()};
-function dollTab(){const og=(k,l)=>`<div class="tg" data-k="${k}">${l.map(([v,n])=>`<button data-v="${v}" aria-pressed="${String(D[k])===String(v)}">${n}</button>`).join('')}</div>`;
-  $('#sb').innerHTML=`<div class="studio"><div class="dollv" id="dv"></div><div class="ctl"><label class="f">גודל הראש<input type="range" id="ds" min="24" max="48" step="6" value="${D.size}"></label><p class="soft" id="di"></p>
-  <div><h3 style="margin-bottom:8px">אוזניים</h3>${og('ears',[['round','עגולות'],['long','ארוכות'],['cat','מחודדות'],['none','בלי']])}</div>
-  <div><h3 style="margin-bottom:8px">גוף</h3>${og('top',[['stripes','חולצת פסים'],['shirt','חולצה חלקה'],['plain','בלי חולצה']])}</div>
-  <div><h3 style="margin-bottom:8px">פרטים</h3><div class="tg" id="dx2">${[['muzzle','חוטם'],['tail','זנב'],['cheeks','לחיים']].map(([k,n])=>`<button data-b="${k}" aria-pressed="${D[k]}">${n}</button>`).join('')}</div></div>
-  <div id="dc"></div><label class="f">איך קוראים לה?<input id="dn" maxlength="24" placeholder="למשל: פיסטוק" value="${esc(D.name)}"></label>
+ art('cherry','דובדבנים',['#fff4e2','#e2263c','#4d9a3a','#ff9db8'],['שמנת','אדום','ירוק','ורוד'],['0000000000000','0000000222200','0000002222000','0000022200000','0000200200000','0002000020000','0011100011100','0113110113110','0131110131110','0111110111110','0011100011100','0000000000000','0000000000000']),
+ art('sunf','חמנייה',['#cfeaf5','#ffbf26','#7a4526','#4d9a3a'],['תכלת בהיר','צהוב','חום','ירוק'],['0000010100000','0001011101000','0000111111000','0011122211100','0001222221000','0011222221100','0001122211000','0011111111100','0000110110000','0000003000000','0033003003300','0003333333000','0000003000000']),
+ art('btf','פרפר',['#fff4e2','#9b6fd6','#ffc72e','#33211f'],['שמנת','סגול','צהוב','חום כהה'],['0000000000000','0000300030000','0110030300110','1111003001111','1122103012211','1122113112211','1111113111111','0011113111100','0111103011110','0112103012110','0111003001110','0010003000100','0000000000000']),
+ art('cat','חתול',['#ffb3cf','#5d5470','#ffffff','#33211f'],['ורוד','אפור','לבן','חום כהה'],['0000000000000','0110000000110','0111000001110','0111111111110','0111111111110','0113311133110','0113311133110','0111112111110','0111122211110','0111121211110','0011111111100','0001111111000','0000000000000']),
+ art('rain','קשת',['#cfeaf5','#e8402a','#ffc72e','#4d9a3a','#2f7fd0','#ffffff'],['תכלת בהיר','אדום','צהוב','ירוק','כחול','לבן'],['0000000000000','0000111110000','0011111111100','0111222221110','0112222222110','1122333332211','1123333333211','1123344433211','1123440443211','1123400043211','5555500055555','5555500055555','0000000000000']),
+ art('star','כוכב',['#35407f','#ffc72e','#ffffff'],['כחול כהה','צהוב','לבן'],['0000001000000','0000001000000','0000011100000','0000011100000','1111111111111','0111111111110','0011111111100','0001111111000','0001111111000','0011110111100','0011100011100','0110000000110','0000000000000']),
+ art('mush','פטרייה',['#d9f0b8','#e8402a','#ffffff','#e6c3a1'],['ירוק בהיר','אדום','לבן','חול'],['0000000000000','0000111110000','0001122111000','0011122111100','0111111112210','0121111112210','1121111111111','1111111111111','0033333333300','0000333330000','0000333330000','0000333330000','0000000000000'])];
+let mk='doll';const MS={};const mst=k=>MS[k]||(MS[k]={o:{...MAKERS[k].def},pal:MAKERS[k].pal.slice(),name:''});
+scr.studio=tab=>{const dr=tab==='draw';app.innerHTML=`<section class="top"><div class="wrap"><h1>סטודיו</h1><div class="seg" style="margin-top:14px;max-width:420px;background:color-mix(in srgb,var(--bg) 55%,transparent)"><button aria-pressed="${!dr}" id="t1">מעצבים</button><button aria-pressed="${dr}" id="t2">ציור בעיניים</button></div></div></section><div class="wrap" style="padding-top:18px" id="sb"></div>`;
+  $('#t1').onclick=()=>location.hash='studio';$('#t2').onclick=()=>location.hash='studio-draw';dr?drawTab():makeTab()};
+function makeTab(){const M=MAKERS[mk],D=mst(mk);let vis=D.o;
+  $('#sb').innerHTML=`<div class="chips" id="mk" style="padding-top:0;margin-bottom:14px">${Object.entries(MAKERS).map(([k,m])=>`<button data-m="${k}" aria-pressed="${k===mk}">${m.n}</button>`).join('')}</div><div class="studio"><div class="dollv" id="dv"></div><div class="ctl"><p class="soft" id="di" style="min-height:3em"></p>
+  ${M.opts.map(([k,n,l])=>`<div><h3 style="margin-bottom:8px">${n}</h3><div class="tg" data-k="${k}">${l.map(([v,t])=>`<button data-v="${v}" aria-pressed="${String(vis[k])===String(v)}">${t}</button>`).join('')}</div></div>`).join('')}
+  <div id="dc"></div><label class="f">שם<input id="dn" maxlength="24" placeholder="למשל: ${M.ph}" value="${esc(D.name)}"></label>
   <div class="row"><button class="btn" id="dg">להתחיל לסרוג</button><button class="btn line" id="dr">הפתעה</button></div></div></div>`;
-  const re=()=>{const o=doll(dollO()),p={id:'doll',pal:D.pal,hook:3,yarn:'כותנה',...o},m=stage($('#dv'),p,D.pal,{ry:Y3.R?.ry??-.3});const f=facts(p);$('#di').textContent=`${D.size} עיניים בהיקף, ${f.st.toLocaleString('he')} עיניים בסך הכול${m?`, בערך ${Math.round(m.dims[1]*.55)} ס"מ`:''}, ${hrs(f.hours)}.`};
-  const pc=()=>{$('#dc').innerHTML=['גוף','חולצה','חוטם וזנב'].map((n,i)=>`<div class="sw"><i style="background:${esc(D.pal[i])}"></i>${n}<button data-i="${i}">להחליף</button></div>`).join('');$$('#dc button').forEach(b=>b.onclick=()=>colorSheet(D.pal[+b.dataset.i],c=>{D.pal=D.pal.slice();D.pal[+b.dataset.i]=c;pc();re()}))};
-  $('#ds').oninput=e=>{D.size=+e.target.value;re()};$$('#sb [data-k]').forEach(g=>g.onclick=e=>{const b=e.target.closest('button');if(!b)return;D[g.dataset.k]=b.dataset.v;$$('button',g).forEach(x=>x.setAttribute('aria-pressed',x===b));re()});
-  $$('#dx2 button').forEach(b=>b.onclick=()=>{D[b.dataset.b]=!D[b.dataset.b];b.setAttribute('aria-pressed',D[b.dataset.b]);re()});$('#dn').oninput=e=>D.name=e.target.value;
-  $('#dr').onclick=()=>{const r=a=>a[Math.floor(Math.random()*a.length)];Object.assign(D,{size:r([30,36,42,48]),ears:r(['round','long','cat']),top:r(['stripes','shirt','plain']),muzzle:Math.random()>.3,tail:Math.random()>.4,cheeks:Math.random()>.2,pal:[r(COL.slice(0,20)),r(COL.slice(0,16)),r(['#fff6ea','#ffffff','#ffe08a','#ffb3cf'])]});tick();dollTab()};
-  $('#dg').onclick=()=>{const v=Y3.R;let th;if(v?.model){v.ry=-.35;v.draw();th=tn(v.cv)}start({t:'doll',o:dollO()},D.name.trim()||'הבובה שלי',D.pal.slice(),th)};pc();re()}
+  const re=()=>{const p={id:'make',pal:D.pal,hook:M.hook,yarn:M.yarn,...M.build(D.o)},m=stage($('#dv'),p,D.pal,{ry:Y3.R?.model?Y3.R.ry:-.3}),f=facts(p);$('#di').textContent=`${f.st.toLocaleString('he')} עיניים, ${hrs(f.hours)}, מסרגה ${M.hook} מ"מ${m?`, גובה בערך ${Math.max(1,Math.round((mk==='coaster'?m.dims[0]:m.dims[1])*cm(M.hook)))} ס"מ`:''}.`.replace(mk==='coaster'?'גובה':'\u0000','קוטר')};
+  const pc=()=>{$('#dc').innerHTML=M.cols.map((n,i)=>`<div class="sw"><i style="background:${esc(D.pal[i])}"></i>${n}<button data-i="${i}">להחליף</button></div>`).join('');$$('#dc button').forEach(b=>b.onclick=()=>colorSheet(D.pal[+b.dataset.i],c=>{D.pal=D.pal.slice();D.pal[+b.dataset.i]=c;D.own=1;pc();re()}))};
+  $('#mk').onclick=e=>{const b=e.target.closest('button');if(b){mk=b.dataset.m;makeTab()}};const on=$('#mk [aria-pressed=true]');if(on)$('#mk').scrollLeft=on.offsetLeft-$('#mk').clientWidth/2+on.clientWidth/2;
+  $$('#sb [data-k]').forEach(g=>g.onclick=e=>{const b=e.target.closest('button');if(!b)return;D.o[g.dataset.k]=b.dataset.v;if(g.dataset.k==='face'&&!D.own){D.pal=CHPAL[b.dataset.v].slice();pc()}$$('button',g).forEach(x=>x.setAttribute('aria-pressed',x===b));re()});
+  $('#dn').oninput=e=>D.name=e.target.value;
+  $('#dr').onclick=()=>{const r=a=>a[Math.floor(Math.random()*a.length)];M.opts.forEach(([k,,l])=>D.o[k]=String(r(l)[0]));if(M.def.ring)D.o.ring='1';D.pal=mk==='charm'?CHPAL[D.o.face].slice():[r(COL.slice(0,20)),r(COL.slice(0,20)),r(['#fff6ea','#ffffff','#ffe08a','#ffb3cf','#ffc72e'])];if(D.pal[0]===D.pal[1])D.pal[1]='#fff4e2';tick();makeTab()};
+  $('#dg').onclick=()=>{const v=Y3.R;let th;if(v?.model){v.ry=-.35;v.draw();th=tn(v.cv)}start({t:'make',m:mk,o:{...D.o}},D.name.trim()||`${M.n} שלי`,D.pal.slice(),th)};pc();re()}
 
 const hexName=h=>{const v=x=>[1,3,5].map(i=>parseInt(x.slice(i,i+2),16)),a=v(h),N={'#e8402a':'אדום','#e2263c':'אדום דובדבן','#ff7a59':'אפרסק','#f47a1f':'כתום','#ffc72e':'צהוב','#ffe08a':'חמאה','#4d9a3a':'ירוק','#3f9b62':'ירוק עלה','#2fa39a':'טורקיז','#79c7d9':'תכלת','#2f7fd0':'כחול','#35407f':'כחול כהה','#8f7fe0':'לילך','#9b6fd6':'סגול','#ff7fa8':'ורוד עז','#ffb3cf':'ורוד','#a8683f':'חום','#e6c3a1':'חול','#fff4e2':'שמנת','#ffffff':'לבן','#8d8796':'אפור','#33211f':'חום כהה'};
   let b='',m=1e9;for(const k in N){const q=v(k),d=(q[0]-a[0])**2+(q[1]-a[1])**2+(q[2]-a[2])**2;if(d<m){m=d;b=N[k]}}return b};
@@ -268,5 +274,5 @@ function route(){const h=decodeURIComponent(location.hash.slice(1))||'home',i=h.
   scr[f](a);scrollTo(0,0)}
 addEventListener('hashchange',route);route();
 if(!S.asked&&!location.hash)sheet('איזה כיף שבאת',`<p>כאן לומדים עיניים, בוחרים דגם וסופרים סיבובים בלי להתבלבל. הכול נשמר רק במכשיר הזה.</p><label class="gap">איך קוראים לך?<input id="fn" maxlength="20" autocomplete="off"></label><button class="btn wide" id="fo">יאללה, לסרוג</button>`,()=>{const k=()=>{S.asked=1;S.name=$('#fn').value.trim();save()};$('#fo').onclick=()=>{k();dlg.close();route()};$('#fn').onkeydown=e=>{if(e.key==='Enter')$('#fo').click()};dlg.addEventListener('close',()=>{if(!S.asked){S.asked=1;save()}},{once:true})});
-if('serviceWorker'in navigator&&top===self&&document.querySelector('link[rel=manifest]'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker'in navigator&&top===self&&document.querySelector('link[rel=manifest]')){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)toast('יש דגמים חדשים!','לרענן',()=>location.reload())});navigator.serviceWorker.register('sw.js').catch(()=>{})}
 }
